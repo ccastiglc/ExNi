@@ -1,5 +1,6 @@
 ﻿import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { REVISION } from "three";
 import {
   archive,
@@ -12,6 +13,21 @@ import {
 import { benchPoses, summarize } from "../src/benchmark.js";
 import { splitIndices } from "../src/world.js";
 import history from "../benchmarks/exni-benchmarks-2026-12-19T03-01-48-897Z.json" with { type: "json" };
+
+test("KTX2 dimensions, mip count, supercompression and transfer function", () => {
+  for (const map of ["diff", "nor_gl", "rough"]) {
+    const data = readFileSync(
+      new URL(`../assets/terrain/${map}.ktx2`, import.meta.url),
+    );
+    assert.equal(data.toString("hex", 0, 12), "ab4b5458203230bb0d0a1a0a");
+    assert.deepEqual(
+      [20, 24, 40, 44].map((offset) => data.readUInt32LE(offset)),
+      [1024, 1024, 11, map === "nor_gl" ? 2 : 1],
+    );
+    const descriptor = data.readUInt32LE(48);
+    assert.equal(data[descriptor + 14], map === "diff" ? 2 : 1);
+  }
+});
 
 test("r188 controls, Maximus and fixed camera contracts", () => {
   assert.equal(REVISION, "188");
@@ -26,7 +42,13 @@ test("r188 controls, Maximus and fixed camera contracts", () => {
   );
   for (const r of history.results) {
     assert.deepEqual(benchPoses[r.view], r.pose);
-    if (r.version === "0.3") assert.deepEqual(enhancedMax, r.parameters);
+    if (r.version === "0.3")
+      assert.deepEqual(enhancedMax, {
+        ...r.parameters,
+        photoGround: 0,
+        groundMeters: 4,
+        groundNormal: 1,
+      });
     else
       for (const preset of [legacyMax, enhancedMax, fidelityMax, optimizedMax])
         for (const [key, value] of Object.entries(r.parameters))
@@ -74,7 +96,10 @@ test("negative cells, interval and sample accounting", () => {
     [r.fps, r.ms, r.low, r.cpuUpdateMs, r.gpuMs],
     [80, 12.5, 50, 2, 5],
   );
-  assert.deepEqual([r.mainCalls, r.shadowCalls, r.mainTris, r.shadowTris], [1, 1, 75, 25]);
+  assert.deepEqual(
+    [r.mainCalls, r.shadowCalls, r.mainTris, r.shadowTris],
+    [1, 1, 75, 25],
+  );
   assert.equal(r.overBudgetFrames, 1);
   const frames = Array.from({ length: 100 }, (_, i) => i + 1);
   const tails = summarize({ frames, sum: 5050 }, true);

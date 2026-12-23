@@ -37,6 +37,36 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
+for (const backend of ["webgl", "webgpu"]) {
+  test(`photographic terrain on ${backend}`, async ({page}) => {
+    const maps = [];
+    page.on("request", request => {
+      if (request.url().includes(".ktx2")) maps.push(request.url());
+    });
+    await openIsland(page, backend);
+    await expect(page.locator("#" + backend)).toHaveClass(/active/);
+    expect(maps).toHaveLength(0);
+    await page.locator("#p-photoGround").press("End");
+    const status = page.locator("#terrainStatus");
+    await expect(status).toContainText("PBR active");
+    await page.locator("#view canvas").screenshot({ path: `test-results/${backend}-ground.png` });
+    await page.locator("#a").dispatchEvent("click");
+    await expect(status).toBeEmpty();
+    await page.locator("#b").dispatchEvent("click");
+    await expect(status).toContainText("PBR active");
+    expect(maps).toHaveLength(3);
+    await page.fill("#name", "Terrain");
+    await page.locator("#save").dispatchEvent("click");
+    await page.reload();
+    await page.selectOption("#presets", "Terrain");
+    await page.locator("#load").dispatchEvent("click");
+    await expect(status).toContainText("PBR active");
+    await page.locator("#p-detail").press("Home");
+    await page.locator("#bench-square").dispatchEvent("click");
+    await expect(page.locator("#benchStatus")).toContainText("terrain inactive");
+  });
+}
+
 test("live controls, protected A and persistent B", async ({ page }) => {
   await openIsland(page);
   await expect(page.locator("#controls input")).toHaveCount(

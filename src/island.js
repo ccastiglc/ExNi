@@ -146,6 +146,40 @@ const richTerrainColor = (() => {
 const landMat = surface(0xffffff, "earth", 110, 110, 0.15);
 landMat.vertexColors = true;
 const ground = new THREE.Mesh(land, landMat);
+let photoMaterial, loadingGround = false;
+function updateGround() {
+  const status = $("terrainStatus");
+  ground.material = landMat;
+  if (!cfg.photoGround || !cfg.detail) {
+    status.textContent = cfg.photoGround ? "Enable textures for photographic terrain." : "";
+    return;
+  }
+  if (photoMaterial) {
+    const {map, normalMap, roughnessMap, normalScale} = photoMaterial;
+    for (const texture of [map, normalMap, roughnessMap])
+      texture.repeat.setScalar(540 / cfg.groundMeters);
+    normalScale.setScalar(cfg.groundNormal * cfg.relief);
+    ground.material = photoMaterial;
+    status.textContent = "Dry Ground 01 · 1K PBR active";
+    return;
+  }
+  if (loadingGround) return;
+  loadingGround = true;
+  status.textContent = "Loading local terrain maps…";
+  import("./terrain.js").then(({ loadTerrain }) => loadTerrain(renderer)).then(
+    material => {
+      loadingGround = false;
+      photoMaterial = material;
+      updateGround();
+    },
+    error => {
+      loadingGround = false;
+      console.error("Terrain load failed", error);
+      if (cfg.photoGround && cfg.detail)
+        status.textContent = "Terrain unavailable. Using procedural ground. Toggle to retry.";
+    },
+  );
+}
 ground.receiveShadow = true;
 scene.add(ground);
 const { sky, skyUniforms, waterMat } = createEnvironment(scene, cfg);
@@ -956,6 +990,7 @@ function apply() {
       "Settings updated · repeat for a new benchmark";
   }
   cfg = side === "A" ? A : B;
+  updateGround();
   treeCanopy.count =
     treeTrunk.count =
     treeCrown2.count =
@@ -1339,7 +1374,7 @@ function resultsTable() {
     const gpuMatch =
       r.hardware?.unmasked && /Iris.*Xe/i.test(r.hardware.renderer);
     const delta =
-      ["0.3", "0.4b", BENCH_VERSION].includes(r.version) && matched && gpuMatch && r.hardware.backend !== "webgpu"
+      ["0.3", "0.4b", "0.4c", BENCH_VERSION].includes(r.version) && matched && gpuMatch && r.hardware.backend !== "webgpu" && !r.parameters.photoGround
         ? ((r.summary.fps / ref.summary.fps - 1) * 100).toFixed(1) + "%"
         : "—";
     for (const value of [
@@ -1376,6 +1411,10 @@ function exitBenchmark() {
 }
 function beginBenchmark(k) {
   if (document.hidden) return;
+  if (cfg.photoGround && ground.material === landMat) {
+    $("benchStatus").textContent = "Photographic terrain inactive. Check Terrain controls.";
+    return;
+  }
   stopBenchmark("Replaced");
   benchView = k;
   paused = false;

@@ -1,5 +1,5 @@
 import { height } from "./world.js"; // v0.25: measurement only. Fixed world poses are part of the benchmark contract.
-const BENCH_VERSION = "0.4c",
+const BENCH_VERSION = "0.5a",
   BENCH_POSE_VERSION = 1,
   WARMUP_MS = 5000,
   SAMPLE_MS = 60000;

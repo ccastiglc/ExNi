@@ -1,4 +1,21 @@
-# ExNi v0.4c | 2026-12-22
+# ExNi v0.5a | 2026-12-22
+
+User provisionally approved v0.4c visuals. P01 branch assets/v05a-terrain starts from c2f5596. The [photographic terrain trial](TERRAIN.md) is off by default. Existing Maximus settings and benchmark poses remain unchanged. No paid services or new runtime packages.
+
+### Terrain diagnostic
+
+Encoder validation passed for all three files. npm test passed three Node contracts, the production build and six browser checks in full Chromium 1248. A separate Vite development check loaded the material successfully. The existing WebGPU bundle size warning remains.
+
+[Matched headless Chromium 1248 Temple B runs](P01-temple-chromium.json) on Intel gen-12lp WebGPU, 2035 x 1228 buffer, scale 1.5, 5 s warmup and 60 s capture each. Only photoGround changed. Each recorded 434 calls and 334809 triangles.
+
+| Ground | Average FPS | 1% low | p99 ms |
+|---|---:|---:|---:|
+| Procedural | 168.45 | 75.59 | 12.3 |
+| Photographic | 173.58 | 81.50 | 11.6 |
+
+No slowdown observed in this pair. Run order and normal variability prevent attributing an improvement to the material. No VRAM, GPU execution or RTX measurements. Check visible tiling, tint and relief in normal play before expanding to other surfaces.
+
+## Prior WebGPU milestone
 
 The user confirmed v0.4b functional parity. WebGL rollback point is cefd8a0. G01 is on migration/v04c-webgpu. Hardware and performance acceptance remain open.
 

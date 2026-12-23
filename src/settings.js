@@ -1,4 +1,9 @@
 const defs = {
+  Terrain: [
+    ["photoGround", "Dry Ground 01 PBR (0/1)", 0, 1, 1, 0],
+    ["groundMeters", "Ground tile width (m)", 2, 12, 0.5, 4],
+    ["groundNormal", "Ground normal strength", 0, 2, 0.05, 1],
+  ],
   Movement: [
     ["speed", "Walk speed", 2, 12, 0.5, 5],
     ["sprint", "Sprint multiplier", 1, 3, 0.1, 1.7],
