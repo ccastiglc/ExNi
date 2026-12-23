@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process');
+const source=fs.readFileSync(__dirname+'/lab.js','utf8'), html=fs.readFileSync(__dirname+'/index.html','utf8');
+const syntax=spawnSync(process.execPath,['--input-type=module','--check'],{input:source,encoding:'utf8'});assert.equal(syntax.status,0,syntax.stderr);
+const archive=JSON.parse(fs.readFileSync(__dirname+'/baseline-v025.json','utf8')).results;
+const pre=source.slice(source.indexOf('const defs='),source.indexOf('let saved='));
+const preCtx={};vm.createContext(preCtx);vm.runInContext(pre+'\nthis.out={legacyMax,enhancedMax,fidelityMax,optimizedMax,archive};',preCtx);
+const {legacyMax,enhancedMax,fidelityMax,optimizedMax}=preCtx.out;assert.equal(archive.length,3);for(const item of archive)for(const [k,v] of Object.entries(item.parameters)){assert.equal(legacyMax[k],v,k);assert.equal(enhancedMax[k],v,k);assert.equal(fidelityMax[k],v,k);assert.equal(optimizedMax[k],v,k);}
+assert.equal(legacyMax.richMaterials,0);assert.equal(enhancedMax.richMaterials,1);assert.equal(fidelityMax.chunks,0);assert.equal(optimizedMax.richMaterials,0);assert.equal(optimizedMax.chunks,1);
+const height=source.slice(source.indexOf('function height('),source.indexOf('const land='));const views=source.slice(source.indexOf('const benchViews='),source.indexOf('let benchView='));const coords=source.slice(source.indexOf('function coordinates('),source.indexOf('const benchPoses='));
+const ctx={};vm.createContext(ctx);vm.runInContext(`const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));const smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};${height}${views}${coords}this.poses=Object.fromEntries(Object.entries(benchViews).map(([k,v])=>[k,coordinates(v)]));`,ctx);
+for(const r of archive)for(const k of ['player','camera','target'])r.pose[k].forEach((n,i)=>assert.ok(Math.abs(n-ctx.poses[r.view][k][i])<1e-9,`${r.view} ${k} ${i}`));
+const summarize=source.slice(source.indexOf('function summarize('),source.indexOf('let benchUIAt='));const result=vm.runInNewContext(summarize+';summarize({frames:[10,10,20,10],sum:50,max:20,min:10,calls:8,tris:400,maxCalls:2,maxTris:100,cpuSamples:4,cpuUpdate:8,cpuSubmit:12,gpuSamples:2,gpuSum:10},true)');assert.equal(result.fps,80);assert.equal(result.ms,12.5);assert.equal(result.low,50);assert.equal(result.cpuUpdateMs,2);assert.equal(result.gpuMs,5);
+const split=source.slice(source.indexOf('function splitIndices('),source.indexOf('function clearChunks('));const partition=vm.runInNewContext(split+';splitIndices([[0,0],[47,0],[49,0],[-1,0]],48,p=>p)');assert.equal(JSON.stringify(partition),'[[0,1],[2],[3]]');
+const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));for(const m of source.matchAll(/\$\('([\w-]+)'\)/g))assert.ok(ids.has(m[1]),'missing HTML id '+m[1]);
+console.log('PASS: syntax, archived Maximus presets, 3 exact benchmark poses, summary math, partitioning, literal HTML control IDs. No WebGL rendering tested.');
