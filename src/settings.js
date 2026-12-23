@@ -1,4 +1,21 @@
 const defs = {
+  Scenery: [
+    [
+      "grove",
+      "Trees: 0 original, 1 mixed, 2 pine, 3 olive, 4 cypress",
+      0,
+      4,
+      1,
+      0,
+    ],
+    ["meadow", "Grass and wildflowers (0/1)", 0, 1, 1, 0],
+    ["shrubs", "Mediterranean shrubs", 0, 600, 25, 0],
+    ["coverDistance", "Ground cover radius (m)", 30, 180, 5, 90],
+    ["coast", "Coastal outcrops (0/1)", 0, 1, 1, 0],
+    ["photoRock", "Seaside rock PBR (0/1)", 0, 1, 1, 0],
+    ["rockRepeat", "Rock texture repeats", 1, 5, 0.5, 2],
+    ["rockNormal", "Rock normal strength", 0, 2, 0.05, 1],
+  ],
   Paving: [
     ["photoPaving", "Cobblestone PBR (0/1)", 0, 1, 1, 0],
     ["pavingMeters", "Paving tile width (m)", 1, 6, 0.25, 2.5],
@@ -28,7 +45,7 @@ const defs = {
   Population: [
     ["npc", "Wandering NPCs", 0, 200, 1, 35],
     ["npcSpeed", "NPC speed", 0, 3, 0.1, 1],
-    ["trees", "Olive trees", 0, 400, 5, 120],
+    ["trees", "Tree count", 0, 400, 5, 120],
   ],
   Environment: [
     ["hour", "Sun hour", 6, 19, 0.1, 15],

@@ -1,4 +1,25 @@
-# ExNi v0.5b | 2026-12-22
+# ExNi v0.5c | 2026-12-22
+
+P03 branch assets/v05c-scenery starts from 3e59fe5. User approved v0.5b appearance. New settings are off by default. See [scenery controls and source credits](TERRAIN.md). Tree, grass and shrub models are procedural. The rock material is photographic. No new dependencies or collision changes.
+
+The mixed grove uses one instanced draw per visible species per cell per pass. Near / distant triangles per instance are 668 / 28 for pine and olive, 568 / 88 for cypress, 228 / 20 for shrubs and 37 / 8 per tuft. The existing shadow and LOD switches govern the new meshes. The optional coastline adds 308 decorative rocks. Inspect species silhouettes, cover density, shoreline gaps and LOD transitions during movement.
+
+### P03 Temple diagnostics
+
+Headless Chromium 1248, Intel gen-12lp WebGPU, Maximus B with ground, paving and all four architectural scans, 2035 x 1228. Scenery runs add mixed trees, meadow, 600 shrubs, coastal outcrops and rock PBR. Each run uses a 5 s warmup and a 60 s capture.
+
+[Initial pair](P03-temple-chromium.json) measured 79.41 FPS / 27.31 low for the reference and 74.91 / 26.07 with scenery. Calls fell from 434 to 361 but triangles rose from 334809 to 467955. Simplified near foliage and replaced cylindrical flower stems and solid blooms with triangles.
+
+[Repeat pair](P03-optimized-chromium.json) ran the revised scenery first and reference second. Hardware report, browser, viewport and pose match. Only the five scenery controls differ.
+
+| Temple | FPS | 1% low | p99 ms | Over 16.67 ms | Calls | Triangles |
+|---|---:|---:|---:|---:|---:|---:|
+| Optimized scenery | 78.23 | 27.55 | 33.1 | 1476 / 4695 | 361 | 362308 |
+| Reference | 78.39 | 27.11 | 32.7 | 1422 / 4704 | 434 | 334809 |
+
+Scenery triangles fell 22.6% versus the first implementation. The last pair has similar average FPS, with fewer draws and more triangles than the reference. Both configurations missed the 45 FPS low target. Stutter remains unresolved. These headless results are much lower than earlier sessions, even for the reference. Do not infer a cause without matched profiling. Check in Firefox on the same machine, with power state and background load recorded. No RTX run or isolated GPU execution timings.
+
+## v0.5b
 
 P02 branch assets/v05b-paving starts from 79463c8. [Material sources, controls and rebuild instructions](TERRAIN.md). All five new switches default off. No new dependency, geometry, collision or camera changes. The same shared materials serve both renderers. Building UV density still varies by instance.
 

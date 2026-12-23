@@ -1,7 +1,7 @@
 ﻿import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { REVISION } from "three";
+import { REVISION, Scene, InstancedMesh, Matrix4 } from "three";
 import {
   archive,
   defs,
@@ -11,7 +11,8 @@ import {
   optimizedMax,
 } from "../src/settings.js";
 import { benchPoses, summarize } from "../src/benchmark.js";
-import { splitIndices } from "../src/world.js";
+import { height, splitIndices } from "../src/world.js";
+import { plant, addCoast, createScenery } from "../src/scenery.js";
 import history from "../benchmarks/exni-benchmarks-2026-12-19T03-01-48-897Z.json" with { type: "json" };
 import surfaces from "../tools/surfaces.json" with { type: "json" };
 
@@ -29,6 +30,63 @@ test("KTX2 dimensions, mip count, supercompression and transfer function", () =>
       const descriptor = data.readUInt32LE(48);
       assert.equal(data[descriptor + 14], map === "diff" ? 2 : 1);
     }
+});
+
+test("seeded plants, lower detail geometry and coastal placement", () => {
+  for (let kind = 1; kind <= 5; kind++) {
+    const near = plant(kind, true).attributes;
+    const far = plant(kind, false).attributes;
+    assert.ok(near.position.count > far.position.count);
+    assert.equal(near.position.count, near.color.count);
+    assert.ok(near.normal.array.every(Number.isFinite));
+    assert.deepEqual(
+      near.position.array,
+      plant(kind, true).attributes.position.array,
+    );
+  }
+  const rocks = [];
+  addCoast((g, m, x, y, z) => rocks.push([x, y, z]));
+  assert.ok(rocks.length > 100 && rocks.length <= 320);
+  for (const [x, y, z] of rocks) {
+    assert.ok(Math.abs(x) >= 8);
+    assert.equal(y, height(x, z) - 0.2);
+  }
+});
+
+test("scenery count prefixes, LOD, distance culling and cleanup", () => {
+  const scene = new Scene();
+  const trunks = new InstancedMesh(undefined, undefined, 6);
+  const grass = new InstancedMesh(undefined, undefined, 600);
+  trunks.setMatrixAt(0, new Matrix4().makeTranslation(-50, 0, 10));
+  const scenery = createScenery(scene, trunks, grass);
+  const cfg = {
+    ...enhancedMax,
+    grove: 1,
+    trees: 4,
+    meadow: 1,
+    grass: 5,
+    shrubs: 2,
+  };
+  const count = () =>
+    scene.children.reduce(
+      (sum, mesh) => sum + (mesh.visible ? mesh.count : 0),
+      0,
+    );
+  scenery.configure(cfg);
+  scenery.update(cfg, () => 0);
+  assert.equal(count(), 4 + 5 * 4 + 2);
+  const near = scene.children[0].geometry;
+  scenery.update(cfg, () => 200);
+  assert.equal(count(), 4);
+  assert.notEqual(scene.children[0].geometry, near);
+  assert.ok(scene.children.every((mesh) => !mesh.visible || !mesh.castShadow));
+  for (const grove of [2, 3, 4]) {
+    scenery.configure({ ...cfg, grove, trees: 2 });
+    scenery.update(cfg, () => 0);
+    assert.equal(count(), 2 + 5 * 4 + 2);
+  }
+  scenery.configure(legacyMax);
+  assert.equal(scene.children.length, 0);
 });
 
 test("r188 controls, Maximus and fixed camera contracts", () => {
@@ -59,6 +117,14 @@ test("r188 controls, Maximus and fixed camera contracts", () => {
         photoWood: 0,
         buildingScale: 1,
         buildingNormal: 1,
+        grove: 0,
+        meadow: 0,
+        shrubs: 0,
+        coverDistance: 90,
+        coast: 0,
+        photoRock: 0,
+        rockRepeat: 2,
+        rockNormal: 1,
       });
     else
       for (const preset of [legacyMax, enhancedMax, fidelityMax, optimizedMax])

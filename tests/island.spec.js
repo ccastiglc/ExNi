@@ -47,6 +47,32 @@ test.afterEach(() => {
 });
 
 for (const backend of ["webgl", "webgpu"]) {
+  test(`scenery and preset reload on ${backend}`, async ({ page }) => {
+    await openIsland(page, backend);
+    await expect(page.locator("#" + backend)).toHaveClass(/active/);
+    for (const id of ["grove", "meadow", "coast", "photoRock"])
+      await page.locator("#p-" + id).press("ArrowRight");
+    await page.locator("#p-shrubs").press("End");
+    const status = page.locator("#terrainStatus");
+    await expect(status).toContainText("Seaside rock PBR active");
+    await page.fill("#name", "Coast");
+    await page.locator("#save").dispatchEvent("click");
+    await page.locator("#bench-temple").dispatchEvent("click");
+    await expect(page.locator("#benchStatus")).toContainText(/Warm/i);
+    await page
+      .locator("#view canvas")
+      .screenshot({ path: `test-results/${backend}-grove.png` });
+    await page.locator("#a").dispatchEvent("click");
+    await expect(page.locator("#p-grove")).toHaveValue("0");
+    await page.reload();
+    await page.selectOption("#presets", "Coast");
+    await page.locator("#load").dispatchEvent("click");
+    await expect(status).toContainText("Seaside rock PBR active");
+    await expect(page.locator("#p-grove")).toHaveValue("1");
+    await expect(page.locator("#p-shrubs")).toHaveValue("600");
+    await page.locator("#reset").dispatchEvent("click");
+    await expect(status).toBeEmpty();
+  });
   test(`photographic terrain on ${backend}`, async ({ page }) => {
     const maps = [];
     page.on("request", (request) => {

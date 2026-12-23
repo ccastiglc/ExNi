@@ -1,5 +1,15 @@
 # P01 / P02 | Photographic materials
 
+## v0.5c scenery
+
+Open Scenery on B. Trees 0 restores the original canopies. Choose 1 for a mixed grove or 2, 3 or 4 for umbrella pine, olive or cypress. Tree count still sets the total. Enable Grass and wildflowers for four tufts per original clump. Shrubs independently use up to 600 seeded grass locations. Cover radius limits shrub and grass cells. Tree geometry LOD and its radius also control the new vegetation. Shadow distance applies to trees and shrubs. Grass receives shadows only.
+
+The new plants are original procedural meshes with vertex colors. src/scenery.js combines trunks, branches and foliage per species at two levels of detail, then instances them by cell. Replacements preserve the original tree bases. Movement of at least one meter or a settings change refreshes visibility. LOD and cover cutoffs apply to the nearest edge of a cell's bounding sphere. Abrupt transitions can be visible. With spatial batches off the new plants use 96 m cells to retain distance controls.
+
+Coastal outcrops add deterministic groups of decorative stones without altering terrain height or collision. Enable Seaside rock PBR and Surface textures to cover outcrops and existing landscape rocks independently of masonry. Enable either Coastal outcrops or Rocks and coastal detail to see the material. The original geometry uses spherical UVs, so repetition can vary with rock size.
+
+[Seaside Rock](https://polyhaven.com/a/seaside_rock) by Dimitrios Savva, [Poly Haven CC0](https://polyhaven.com/license), 2 m source width. Compressed 1K color, OpenGL normal and roughness maps total 1,647,874 bytes with 11 mip levels. Rebuild with `-Surface seaside_rock` using the script below. Hold ground, paving and building switches fixed when comparing scenery.
+
 ## v0.5b paving and architecture
 
 Start on B. Keep Surface textures at 1 and enable each desired switch under Paving and Architecture. For a matched comparison load your existing settings and use Set A = current before editing B. Wait for all selected surfaces to report PBR active. Save B under a distinct preset name. Switching renderer reloads the page. The six optional sets share one decoder worker and load only on demand. Reusing existing material instances preserves batch membership. Enabled textures remain cached for instant switching until page reload.

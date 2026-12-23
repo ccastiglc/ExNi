@@ -13,7 +13,8 @@ States are ready, active, blocked, review or accepted. Claim an owner and paths 
 | G01 D089/099 | Review / Codex | User confirmed WebGL functional parity | Separate WebGPU renderer and TSL/WGSL environment. Native path, fallback and matched Square capture verified. See STATUS.md. |
 | G02 D089/097 | Ready / unassigned | G01 | Compare paused WebGL and WebGPU captures, investigate distant haze and shadow differences, test Firefox and repeat matched runs before visual acceptance. |
 | P01 D086/096 | Review / Codex | User authorized terrain trial | User approved appearance. Firefox WebGPU captures verified for all three views. See TERRAIN.md and STATUS.md for pipeline, tests and matched Temple captures. |
-| P02 D086/096 | Review / Codex | P01 visual approval | Five opt-in material sets. Encoder validation, three Node contracts, eight Chromium tests, Vite build and development paving check passed. See STATUS.md for Square captures. User visual review pending. |
+| P02 D086/096 | Review / Codex | P01 visual approval | Five opt-in material sets. User approved appearance. See STATUS.md for Square captures. |
+| P03 D086/096/098 | Review / Codex | P02 visual approval | Opt-in scenery, rock KTX2 and LOD. Encoder validation, build, five Node contracts and ten Chromium tests passed. Temple results in STATUS.md. Visual review and frame pacing investigation remain open. |
 | W01 D098 | Blocked / unassigned | Parity | Extend settings and tests for versioned group presets, import, rename, duplicate, delete, dirty state and apply labels. Keep legacy schemas readable. |
 
 Use a separate branch per task. Record changed paths, tests, risks, license or migration effects and rollback before handoff. No milestone is accepted by this register.

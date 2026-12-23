@@ -9,6 +9,7 @@ import {
   enhancedMax,
 } from "./settings.js";
 import { rand, clamp, smooth, height, splitIndices } from "./world.js";
+import { addCoast, createScenery } from "./scenery.js";
 import { createRenderer } from "./webgl.js";
 import { createMaterials } from "./materials.js";
 import { createEnvironment as webglEnvironment } from "./environment.js";
@@ -166,7 +167,10 @@ const plaster = surface(0xffffff, "plaster", 3, 2, 0.065),
   dark = mat(0x35291e),
   trim = mat(0xc7b38e),
   terracotta = mat(0xaa5a36);
+const rock = mat(0xffffff);
+textured.push({ m: rock, t: null, bump: null, b: 0 });
 const finishes = [
+  [rock, "photoRock", "seaside_rock", "Seaside rock"],
   [landMat, "photoGround", "terrain", "Dry Ground 01"],
   [roadMat, "photoPaving", "cobblestone_pavement", "Paving"],
   [plaster, "photoPlaster", "white_rough_plaster", "Plaster"],
@@ -184,7 +188,7 @@ function updateSurface(entry) {
   const { m, t, bump, b, finish } = entry;
   const photo = cfg.detail && finish && cfg[finish.key] && finish.maps;
   const rich =
-    !photo && cfg.detail && cfg.richMaterials ? richSurface(entry) : null;
+    t && !photo && cfg.detail && cfg.richMaterials ? richSurface(entry) : null;
   const map = cfg.detail ? (photo?.map ?? rich?.t ?? t) : null;
   if (m.map !== map) {
     m.map = map;
@@ -205,7 +209,9 @@ function updateSurface(entry) {
       ? 540 / cfg.groundMeters
       : m === roadMat
         ? 3 / cfg.pavingMeters
-        : null;
+        : m === rock
+          ? cfg.rockRepeat
+          : null;
   for (const texture of [m.map, m.normalMap, m.roughnessMap]) {
     if (repeat) texture.repeat.setScalar(repeat);
     else texture.repeat.copy(t.repeat).multiplyScalar(cfg.buildingScale);
@@ -215,7 +221,9 @@ function updateSurface(entry) {
       ? cfg.groundNormal
       : m === roadMat
         ? cfg.pavingNormal
-        : cfg.buildingNormal;
+        : m === rock
+          ? cfg.rockNormal
+          : cfg.buildingNormal;
   m.normalScale.setScalar(strength * cfg.relief);
 }
 
@@ -246,6 +254,7 @@ function updateFinishes() {
         .finally(() => {
           f.loading = false;
           updateSurface(f.entry);
+          if (f.entry.m === rock) bindRockMaterial();
           updateFinishes();
         });
     }
@@ -667,6 +676,8 @@ for (let i = 0; i < 170; i++) {
     extraRng() * 0.4,
   );
 }
+featureBatch = "coast";
+addCoast(batch, boulderG, stone);
 featureBatch = "";
 const staticMeshes = [];
 let staticChunks = [],
@@ -815,6 +826,7 @@ for (let i = 0; i < 1800; ) {
 }
 grasses.receiveShadow = true;
 scene.add(grasses);
+const scenery = createScenery(scene, treeTrunk, grasses);
 // Copy existing deterministic vegetation transforms into spatial instance batches.
 // No procedural placements change, and prefix counts preserve the old density settings.
 const originalVegetation = [
@@ -878,8 +890,14 @@ function surfaceDistance(mesh) {
   const s = mesh.boundingSphere;
   return s ? Math.max(0, camera.position.distanceTo(s.center) - s.radius) : 0;
 }
+function bindRockMaterial() {
+  for (const list of [staticMeshes, staticChunks])
+    for (const e of list)
+      if (e.record.g === boulderG) e.mesh.material = rock.map ? rock : stone;
+}
 function configureSpatial() {
   spatialDirty = true;
+  scenery.configure(cfg);
   const split = !!(cfg.chunks || cfg.shadowCull),
     splitVeg = !!(split || cfg.treeLOD);
   if (split && activeChunkSize !== cfg.chunkSize) rebuildStatic(cfg.chunkSize);
@@ -893,19 +911,23 @@ function configureSpatial() {
     clearChunks(vegetationChunks);
     vegetationSize = 0;
   }
+  bindRockMaterial();
   for (const e of staticMeshes) {
     e.mesh.visible = !split && featureVisible(e.record);
     e.mesh.castShadow = true;
   }
   for (const e of staticChunks)
     e.mesh.visible = split && featureVisible(e.record);
-  originalVegetation.forEach((m) => (m.visible = !splitVeg));
+  const replaced = (kind) => (kind === 4 ? cfg.meadow : cfg.grove);
+  originalVegetation.forEach(
+    (m, kind) => (m.visible = !splitVeg && !replaced(kind)),
+  );
   for (const e of vegetationChunks) {
     const limit = e.kind === 4 ? cfg.grass : cfg.trees;
     let n = 0;
     while (n < e.indices.length && e.indices[n] < limit) n++;
     e.mesh.count = n;
-    e.mesh.visible = splitVeg && n > 0;
+    e.mesh.visible = splitVeg && n > 0 && !replaced(e.kind);
   }
 }
 function updateSpatial() {
@@ -916,7 +938,7 @@ function updateSpatial() {
     return;
   spatialDirty = false;
   lastSpatialPosition.copy(camera.position);
-  activeCells = 0;
+  activeCells = scenery.update(cfg, surfaceDistance);
   for (const e of staticChunks) {
     if (!e.mesh.visible) continue;
     const d = surfaceDistance(e.mesh);
@@ -1183,7 +1205,11 @@ $("load").onclick = () => {
   B = { ...defaults };
   for (const [key, , min, max, step] of Object.values(defs).flat()) {
     if (typeof p[key] === "number" && Number.isFinite(p[key]))
-      B[key] = clamp(p[key], min, max);
+      B[key] = clamp(
+        Number.isInteger(step) ? Math.round(p[key]) : p[key],
+        min,
+        max,
+      );
   }
   side = "B";
   apply();
@@ -1430,10 +1456,15 @@ function resultsTable() {
     const gpuMatch =
       r.hardware?.unmasked && /Iris.*Xe/i.test(r.hardware.renderer);
     const delta =
-      ["0.3", "0.4b", "0.4c", "0.5a", BENCH_VERSION].includes(r.version) &&
+      ["0.3", "0.4b", "0.4c", "0.5a", "0.5b", BENCH_VERSION].includes(
+        r.version,
+      ) &&
       matched &&
       gpuMatch &&
       r.hardware.backend !== "webgpu" &&
+      !["grove", "meadow", "shrubs", "coast"].some(
+        (key) => r.parameters[key],
+      ) &&
       !finishes.some((f) => r.parameters[f.key])
         ? ((r.summary.fps / ref.summary.fps - 1) * 100).toFixed(1) + "%"
         : "—";
