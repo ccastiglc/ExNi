@@ -1,4 +1,17 @@
 const defs = {
+  Paving: [
+    ["photoPaving", "Cobblestone PBR (0/1)", 0, 1, 1, 0],
+    ["pavingMeters", "Paving tile width (m)", 1, 6, 0.25, 2.5],
+    ["pavingNormal", "Paving normal strength", 0, 2, 0.05, 1],
+  ],
+  Architecture: [
+    ["photoPlaster", "White plaster PBR (0/1)", 0, 1, 1, 0],
+    ["photoRoof", "Terracotta roof PBR (0/1)", 0, 1, 1, 0],
+    ["photoStone", "Stone masonry PBR (0/1)", 0, 1, 1, 0],
+    ["photoWood", "Weathered timber PBR (0/1)", 0, 1, 1, 0],
+    ["buildingScale", "Building texture repeats (×)", 0.5, 3, 0.25, 1],
+    ["buildingNormal", "Building normal strength", 0, 2, 0.05, 1],
+  ],
   Terrain: [
     ["photoGround", "Dry Ground 01 PBR (0/1)", 0, 1, 1, 0],
     ["groundMeters", "Ground tile width (m)", 2, 12, 0.5, 4],

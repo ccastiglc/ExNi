@@ -1,4 +1,20 @@
-# ExNi v0.5a | 2026-12-22
+# ExNi v0.5b | 2026-12-22
+
+P02 branch assets/v05b-paving starts from 79463c8. [Material sources, controls and rebuild instructions](TERRAIN.md). All five new switches default off. No new dependency, geometry, collision or camera changes. The same shared materials serve both renderers. Building UV density still varies by instance.
+
+### P02 Square diagnostic
+
+[Raw results](P02-square-chromium.json) from headless Chromium 1248 on Intel gen-12lp WebGPU, Maximus B, 2035 x 1228 buffer, scale 1.5. One 60 s capture after 5 s warmup per configuration, in table order. All recorded 359 draws and 386965 triangles.
+
+| Active scans | FPS | 1% low | p99 ms | Over 16.67 ms |
+|---|---:|---:|---:|---:|
+| Ground | 144.81 | 62.61 | 14.9 | 19 / 8689 |
+| Ground and paving | 146.65 | 65.94 | 14.3 | 7 / 8800 |
+| Ground, paving and all four architecture sets | 148.66 | 65.39 | 14.1 | 9 / 8920 |
+
+No slowdown observed in this sequence. Order effects and variance preclude a speedup claim. GPU timings, VRAM, Firefox and RTX comparisons remain open.
+
+## v0.5a
 
 User provisionally approved v0.4c visuals. P01 branch assets/v05a-terrain starts from c2f5596. The [photographic terrain trial](TERRAIN.md) is off by default. Existing Maximus settings and benchmark poses remain unchanged. No paid services or new runtime packages.
 
@@ -14,6 +30,18 @@ Encoder validation passed for all three files. npm test passed three Node contra
 | Photographic | 173.58 | 81.50 | 11.6 |
 
 No slowdown observed in this pair. Run order and normal variability prevent attributing an improvement to the material. No VRAM, GPU execution or RTX measurements. Check visible tiling, tint and relief in normal play before expanding to other surfaces.
+
+### Firefox terrain validation
+
+User approved the terrain appearance. benchmarks/exni-benchmarks-2026-12-23T03-27-33-517Z.json contains three v0.5a Firefox 153 WebGPU B captures at 2035 x 1228, scale 1.5, Dry Ground enabled. The adapter identity was masked. Free camera distance was 5.5 instead of 20. All fixed poses matched. No matched Firefox WebGPU terrain-off control in these runs.
+
+| View | FPS | 1% low | p99 ms | Over 16.67 ms |
+|---|---:|---:|---:|---:|
+| Square | 119.91 | 47.97 | 20 | 326 / 7195 (4.53%) |
+| Temple | 141.15 | 60.37 | 16 | 36 / 8469 (0.43%) |
+| Ocean | 172.67 | 76.92 | 12 | 0 / 10361 |
+
+Use Square as the pacing check for paving. All three meet the provisional 45 FPS low target.
 
 ## Prior WebGPU milestone
 

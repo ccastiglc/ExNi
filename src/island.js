@@ -40,9 +40,12 @@ const rng = rand(2048);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xabcad5);
 scene.fog = new THREE.FogExp2(0xabcad5, cfg.fog);
-const requested = new URLSearchParams(location.search).get("backend") === "webgpu" ? "webgpu" : "webgl";
+const requested =
+  new URLSearchParams(location.search).get("backend") === "webgpu"
+    ? "webgpu"
+    : "webgl";
 for (const id of ["webgl", "webgpu"]) {
-  $(id).onclick = () => location.search = "?backend=" + id;
+  $(id).onclick = () => (location.search = "?backend=" + id);
 }
 let gpu;
 if (requested === "webgpu" && navigator.gpu) {
@@ -57,7 +60,8 @@ const createEnvironment = gpu?.createEnvironment ?? webglEnvironment;
 hardware.requested = requested;
 hardware.backend = gpu ? "webgpu" : "webgl";
 $(hardware.backend).classList.add("active");
-$("backend").textContent = (gpu ? "WebGPU" : requested === "webgpu" ? "WebGL 2 fallback" : "WebGL 2") +
+$("backend").textContent =
+  (gpu ? "WebGPU" : requested === "webgpu" ? "WebGL 2 fallback" : "WebGL 2") +
   " · Switching reloads the island. Save presets first.";
 $("view").prepend(renderer.domElement);
 $("error").remove();
@@ -146,40 +150,6 @@ const richTerrainColor = (() => {
 const landMat = surface(0xffffff, "earth", 110, 110, 0.15);
 landMat.vertexColors = true;
 const ground = new THREE.Mesh(land, landMat);
-let photoMaterial, loadingGround = false;
-function updateGround() {
-  const status = $("terrainStatus");
-  ground.material = landMat;
-  if (!cfg.photoGround || !cfg.detail) {
-    status.textContent = cfg.photoGround ? "Enable textures for photographic terrain." : "";
-    return;
-  }
-  if (photoMaterial) {
-    const {map, normalMap, roughnessMap, normalScale} = photoMaterial;
-    for (const texture of [map, normalMap, roughnessMap])
-      texture.repeat.setScalar(540 / cfg.groundMeters);
-    normalScale.setScalar(cfg.groundNormal * cfg.relief);
-    ground.material = photoMaterial;
-    status.textContent = "Dry Ground 01 · 1K PBR active";
-    return;
-  }
-  if (loadingGround) return;
-  loadingGround = true;
-  status.textContent = "Loading local terrain maps…";
-  import("./terrain.js").then(({ loadTerrain }) => loadTerrain(renderer)).then(
-    material => {
-      loadingGround = false;
-      photoMaterial = material;
-      updateGround();
-    },
-    error => {
-      loadingGround = false;
-      console.error("Terrain load failed", error);
-      if (cfg.photoGround && cfg.detail)
-        status.textContent = "Terrain unavailable. Using procedural ground. Toggle to retry.";
-    },
-  );
-}
 ground.receiveShadow = true;
 scene.add(ground);
 const { sky, skyUniforms, waterMat } = createEnvironment(scene, cfg);
@@ -196,6 +166,100 @@ const plaster = surface(0xffffff, "plaster", 3, 2, 0.065),
   dark = mat(0x35291e),
   trim = mat(0xc7b38e),
   terracotta = mat(0xaa5a36);
+const finishes = [
+  [landMat, "photoGround", "terrain", "Dry Ground 01"],
+  [roadMat, "photoPaving", "cobblestone_pavement", "Paving"],
+  [plaster, "photoPlaster", "white_rough_plaster", "Plaster"],
+  [roof, "photoRoof", "roof_tiles", "Roof"],
+  [stone, "photoStone", "stone_wall_02", "Stone"],
+  [wood, "photoWood", "weathered_brown_planks", "Timber"],
+].map(([material, key, folder, label]) => {
+  const entry = textured.find((e) => e.m === material);
+  const finish = { key, folder, label, entry };
+  entry.finish = finish;
+  return finish;
+});
+
+function updateSurface(entry) {
+  const { m, t, bump, b, finish } = entry;
+  const photo = cfg.detail && finish && cfg[finish.key] && finish.maps;
+  const rich =
+    !photo && cfg.detail && cfg.richMaterials ? richSurface(entry) : null;
+  const map = cfg.detail ? (photo?.map ?? rich?.t ?? t) : null;
+  if (m.map !== map) {
+    m.map = map;
+    m.bumpMap = cfg.detail && !photo ? (rich?.b ?? bump) : null;
+    m.normalMap = photo?.normalMap ?? null;
+    m.roughnessMap = photo?.roughnessMap ?? null;
+    if (finish) {
+      m.roughness = photo ? 1 : 0.87;
+      m.color.setScalar(photo && m === landMat ? 2.8 : 1);
+    }
+    m.needsUpdate = true;
+  }
+  m.bumpScale = b * cfg.relief * (rich ? cfg.materialStrength : 1);
+  if (!photo) return;
+  // Terrain spans 540 m per UV. Road UVs span 3 m and share a world origin.
+  const repeat =
+    m === landMat
+      ? 540 / cfg.groundMeters
+      : m === roadMat
+        ? 3 / cfg.pavingMeters
+        : null;
+  for (const texture of [m.map, m.normalMap, m.roughnessMap]) {
+    if (repeat) texture.repeat.setScalar(repeat);
+    else texture.repeat.copy(t.repeat).multiplyScalar(cfg.buildingScale);
+  }
+  const strength =
+    m === landMat
+      ? cfg.groundNormal
+      : m === roadMat
+        ? cfg.pavingNormal
+        : cfg.buildingNormal;
+  m.normalScale.setScalar(strength * cfg.relief);
+}
+
+function updateFinishes() {
+  const messages = [];
+  for (const f of finishes) {
+    if (!cfg[f.key]) {
+      f.failed = false;
+      continue;
+    }
+    if (!cfg.detail) {
+      messages.push("Enable surface textures for photographic materials.");
+      break;
+    }
+    if (!f.maps && !f.loading && !f.failed) {
+      f.loading = true;
+      import("./terrain.js")
+        .then(({ loadMaps }) => loadMaps(renderer, f.folder))
+        .then(
+          (maps) => {
+            f.maps = maps;
+          },
+          (error) => {
+            f.failed = true;
+            console.error("Material load failed", f.folder, error);
+          },
+        )
+        .finally(() => {
+          f.loading = false;
+          updateSurface(f.entry);
+          updateFinishes();
+        });
+    }
+    messages.push(
+      f.label +
+        (f.maps
+          ? " PBR active"
+          : f.failed
+            ? " unavailable, toggle to retry"
+            : " loading..."),
+    );
+  }
+  $("terrainStatus").textContent = messages.join(" / ");
+}
 const box = new THREE.BoxGeometry(1, 1, 1);
 const batches = new Map();
 const details = [];
@@ -990,7 +1054,7 @@ function apply() {
       "Settings updated · repeat for a new benchmark";
   }
   cfg = side === "A" ? A : B;
-  updateGround();
+  updateFinishes();
   treeCanopy.count =
     treeTrunk.count =
     treeCrown2.count =
@@ -1003,17 +1067,7 @@ function apply() {
   playerLimbs.forEach((m) => (m.visible = !!cfg.limbs));
   hair.visible = belt.visible = !!cfg.limbs;
   renderer.toneMappingExposure = cfg.exposure;
-  for (const entry of textured) {
-    const { m, t, bump, b } = entry;
-    const rich = cfg.detail && cfg.richMaterials ? richSurface(entry) : null;
-    let map = cfg.detail ? (rich ? rich.t : t) : null;
-    if (m.map !== map) {
-      m.map = map;
-      m.bumpMap = cfg.detail ? (rich ? rich.b : bump) : null;
-      m.needsUpdate = true;
-    }
-    m.bumpScale = b * cfg.relief * (rich ? cfg.materialStrength : 1);
-  }
+  for (const entry of textured) updateSurface(entry);
   if (
     land.getAttribute("color") !==
     (cfg.richMaterials ? richTerrainColor : legacyTerrainColor)
@@ -1273,11 +1327,13 @@ function walkable(x, z) {
   );
 }
 // The opaque sky draws first (renderOrder -100), after the r188 shadow pass.
-let shadowCalls = 0, shadowTris = 0;
-if (!gpu) sky.onBeforeRender = () => {
-  shadowCalls = renderer.info.render.calls;
-  shadowTris = renderer.info.render.triangles;
-};
+let shadowCalls = 0,
+  shadowTris = 0;
+if (!gpu)
+  sky.onBeforeRender = () => {
+    shadowCalls = renderer.info.render.calls;
+    shadowTris = renderer.info.render.triangles;
+  };
 let benchView = null,
   benchRun = null,
   benchSummary = null,
@@ -1374,7 +1430,11 @@ function resultsTable() {
     const gpuMatch =
       r.hardware?.unmasked && /Iris.*Xe/i.test(r.hardware.renderer);
     const delta =
-      ["0.3", "0.4b", "0.4c", BENCH_VERSION].includes(r.version) && matched && gpuMatch && r.hardware.backend !== "webgpu" && !r.parameters.photoGround
+      ["0.3", "0.4b", "0.4c", "0.5a", BENCH_VERSION].includes(r.version) &&
+      matched &&
+      gpuMatch &&
+      r.hardware.backend !== "webgpu" &&
+      !finishes.some((f) => r.parameters[f.key])
         ? ((r.summary.fps / ref.summary.fps - 1) * 100).toFixed(1) + "%"
         : "—";
     for (const value of [
@@ -1411,8 +1471,9 @@ function exitBenchmark() {
 }
 function beginBenchmark(k) {
   if (document.hidden) return;
-  if (cfg.photoGround && ground.material === landMat) {
-    $("benchStatus").textContent = "Photographic terrain inactive. Check Terrain controls.";
+  if (finishes.some((f) => cfg[f.key] && (!cfg.detail || !f.maps))) {
+    $("benchStatus").textContent =
+      "Photographic material inactive. Check material controls.";
     return;
   }
   stopBenchmark("Replaced");
@@ -1530,7 +1591,12 @@ function captureBenchmark(now) {
   }
   if (r.sum >= SAMPLE_MS) {
     const summary = summarize(r, true);
-    if (gpu) summary.mainCalls = summary.shadowCalls = summary.mainTris = summary.shadowTris = null;
+    if (gpu)
+      summary.mainCalls =
+        summary.shadowCalls =
+        summary.mainTris =
+        summary.shadowTris =
+          null;
     const record = {
       version: BENCH_VERSION,
       poseVersion: BENCH_POSE_VERSION,
@@ -1903,9 +1969,12 @@ function tick(now) {
   if (sum >= 500) {
     $("fps").textContent = ((count * 1000) / sum).toFixed(1);
     $("ms").textContent = (sum / count).toFixed(1) + " ms";
-    $("calls").textContent = (renderer.info.render.drawCalls ?? renderer.info.render.calls).toLocaleString();
-    $("passes").textContent = gpu ? "Unavailable" :
-      (renderer.info.render.calls - shadowCalls) + " / " + shadowCalls;
+    $("calls").textContent = (
+      renderer.info.render.drawCalls ?? renderer.info.render.calls
+    ).toLocaleString();
+    $("passes").textContent = gpu
+      ? "Unavailable"
+      : renderer.info.render.calls - shadowCalls + " / " + shadowCalls;
     $("tris").textContent = renderer.info.render.triangles.toLocaleString();
     $("cpuUpdate").textContent = fmt(lastCpuUpdate, 2) + " ms";
     $("cpuSubmit").textContent = fmt(lastCpuSubmit, 2) + " ms";

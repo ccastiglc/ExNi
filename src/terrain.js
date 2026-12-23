@@ -1,17 +1,15 @@
-import {
-  LoadingManager,
-  MeshStandardMaterial,
-  RepeatWrapping,
-  SRGBColorSpace,
-} from "three";
+import { LoadingManager, RepeatWrapping, SRGBColorSpace } from "three";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import js from "three/examples/jsm/libs/basis/basis_transcoder.js?url";
 import wasm from "three/examples/jsm/libs/basis/basis_transcoder.wasm?url";
-import color from "../assets/terrain/diff.ktx2?url";
-import normal from "../assets/terrain/nor_gl.ktx2?url";
-import rough from "../assets/terrain/rough.ktx2?url";
+const files = import.meta.glob("../assets/*/*.ktx2", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
 
-export async function loadTerrain(renderer) {
+let loader;
+function createLoader(renderer) {
   const manager = new LoadingManager();
   manager.setURLModifier((url) =>
     url === "basis/basis_transcoder.js"
@@ -20,13 +18,19 @@ export async function loadTerrain(renderer) {
         ? wasm
         : url,
   );
-  const loader = new KTX2Loader(manager)
+  return new KTX2Loader(manager)
     .setTranscoderPath("basis/")
     .setWorkerLimit(1)
     .detectSupport(renderer);
+}
+
+export async function loadMaps(renderer, folder) {
+  loader ??= createLoader(renderer);
   const maps = [];
   try {
-    for (const url of [color, normal, rough]) {
+    for (const name of ["diff", "nor_gl", "rough"]) {
+      const url = files[`../assets/${folder}/${name}.ktx2`];
+      if (!url) throw new Error(`Missing ${folder}/${name}`);
       const texture = await loader.loadAsync(url);
       maps.push(texture);
       if (
@@ -40,19 +44,9 @@ export async function loadTerrain(renderer) {
     }
     const [map, normalMap, roughnessMap] = maps;
     map.colorSpace = SRGBColorSpace;
-    const material = new MeshStandardMaterial({
-      map,
-      normalMap,
-      roughnessMap,
-      vertexColors: true,
-    });
-    // Retain the island's grass, sand and rock tints over the darker scanned albedo.
-    material.color.setScalar(2.8);
-    return material;
+    return { map, normalMap, roughnessMap };
   } catch (error) {
     for (const texture of maps) texture.dispose();
     throw error;
-  } finally {
-    loader.dispose();
   }
 }

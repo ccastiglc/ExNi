@@ -13,20 +13,22 @@ import {
 import { benchPoses, summarize } from "../src/benchmark.js";
 import { splitIndices } from "../src/world.js";
 import history from "../benchmarks/exni-benchmarks-2026-12-19T03-01-48-897Z.json" with { type: "json" };
+import surfaces from "../tools/surfaces.json" with { type: "json" };
 
 test("KTX2 dimensions, mip count, supercompression and transfer function", () => {
-  for (const map of ["diff", "nor_gl", "rough"]) {
-    const data = readFileSync(
-      new URL(`../assets/terrain/${map}.ktx2`, import.meta.url),
-    );
-    assert.equal(data.toString("hex", 0, 12), "ab4b5458203230bb0d0a1a0a");
-    assert.deepEqual(
-      [20, 24, 40, 44].map((offset) => data.readUInt32LE(offset)),
-      [1024, 1024, 11, map === "nor_gl" ? 2 : 1],
-    );
-    const descriptor = data.readUInt32LE(48);
-    assert.equal(data[descriptor + 14], map === "diff" ? 2 : 1);
-  }
+  for (const folder of ["terrain", ...Object.keys(surfaces)])
+    for (const map of ["diff", "nor_gl", "rough"]) {
+      const data = readFileSync(
+        new URL(`../assets/${folder}/${map}.ktx2`, import.meta.url),
+      );
+      assert.equal(data.toString("hex", 0, 12), "ab4b5458203230bb0d0a1a0a");
+      assert.deepEqual(
+        [20, 24, 40, 44].map((offset) => data.readUInt32LE(offset)),
+        [1024, 1024, 11, map === "nor_gl" ? 2 : 1],
+      );
+      const descriptor = data.readUInt32LE(48);
+      assert.equal(data[descriptor + 14], map === "diff" ? 2 : 1);
+    }
 });
 
 test("r188 controls, Maximus and fixed camera contracts", () => {
@@ -48,6 +50,15 @@ test("r188 controls, Maximus and fixed camera contracts", () => {
         photoGround: 0,
         groundMeters: 4,
         groundNormal: 1,
+        photoPaving: 0,
+        pavingMeters: 2.5,
+        pavingNormal: 1,
+        photoPlaster: 0,
+        photoRoof: 0,
+        photoStone: 0,
+        photoWood: 0,
+        buildingScale: 1,
+        buildingNormal: 1,
       });
     else
       for (const preset of [legacyMax, enhancedMax, fidelityMax, optimizedMax])

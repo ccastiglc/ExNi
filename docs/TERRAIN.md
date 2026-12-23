@@ -1,4 +1,24 @@
-# P01 | Photographic terrain
+# P01 / P02 | Photographic materials
+
+## v0.5b paving and architecture
+
+Start on B. Keep Surface textures at 1 and enable each desired switch under Paving and Architecture. For a matched comparison load your existing settings and use Set A = current before editing B. Wait for all selected surfaces to report PBR active. Save B under a distinct preset name. Switching renderer reloads the page. The six optional sets share one decoder worker and load only on demand. Reusing existing material instances preserves batch membership. Enabled textures remain cached for instant switching until page reload.
+
+All five additions use [Poly Haven CC0](https://polyhaven.com/license) diffuse, OpenGL normal and roughness maps. The corresponding asset folders use the source identifiers. The five compressed sets total 7,913,131 bytes on disk. GPU residency depends on the adapter's compressed format support.
+
+| Control and source | Credit | Source width | KTX2 bytes |
+|---|---|---:|---:|
+| [Paving](https://polyhaven.com/a/cobblestone_pavement) | Charlotte Baglioni | 2.5 m | 1398828 |
+| [White plaster](https://polyhaven.com/a/white_rough_plaster) | Rob Tuytel | 1 m | 1707008 |
+| [Roof tiles](https://polyhaven.com/a/roof_tiles) | Stephan Seeliger | 2 m | 1682768 |
+| [Weathered timber](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers | 1.8 m | 1604322 |
+| [Stone masonry](https://polyhaven.com/a/stone_wall_02) | Charlotte Baglioni, Dario Barresi | 2 m | 1520205 |
+
+Paving shares world coordinates at intersections. Adjust its tile width in meters. Architecture retains the original per-mesh UVs. Building texture repeats scales those UVs uniformly, so physical texel density varies with instance size. Check stretching on beams, arches and roof slopes. The timber switch leaves tree trunks unchanged. Normal strengths multiply Surface relief.
+
+To rebuild a set with the Windows commands below, append `-Surface cobblestone_pavement` to the encoder script invocation or substitute another identifier from tools/surfaces.json. Each set uses its own input cache directory.
+
+## v0.5a terrain
 
 Open /island.html. Select Maximus v0.3 A/B and set A to current B to isolate terrain. Under Terrain enable Dry Ground 01 PBR on B. Wait for “1K PBR active”. Save a named preset for use after reload. Default presets remain procedural. Surface textures must be enabled. Tile width defaults to 4 m. Normal strength multiplies Surface relief. Loading failures retain procedural ground and block mislabeled captures.
 
