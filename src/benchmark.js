@@ -41,12 +41,17 @@ function summarize(r, complete = false) {
   const n = r.frames.length;
   if (!n || !r.sum) return null;
   let low = null;
+  let tails;
   if (complete) {
-    const worst = r.frames
-      .slice()
-      .sort((a, b) => b - a)
-      .slice(0, Math.max(1, Math.ceil(n * 0.01)));
+    const sorted = r.frames.slice().sort((a, b) => b - a);
+    const worst = sorted.slice(0, Math.ceil(n * 0.01));
     low = 1000 / (worst.reduce((a, b) => a + b, 0) / worst.length);
+    tails = {
+      p95Ms: sorted[Math.floor(n * 0.05)],
+      p99Ms: sorted[Math.floor(n * 0.01)],
+      overBudgetFrames: sorted.reduce((count, ms) => count + (ms > 1000 / 60), 0),
+      worstFrame: r.worstFrame,
+    };
   }
   return {
     frames: n,
@@ -54,6 +59,11 @@ function summarize(r, complete = false) {
     fps: (n * 1000) / r.sum,
     ms: r.sum / n,
     low,
+    ...tails,
+    mainCalls: (r.calls - r.shadowCalls) / n,
+    shadowCalls: r.shadowCalls / n,
+    mainTris: (r.tris - r.shadowTris) / n,
+    shadowTris: r.shadowTris / n,
     peak: r.max,
     fastestInterval: r.min,
     slowestInstantFps: 1000 / r.max,

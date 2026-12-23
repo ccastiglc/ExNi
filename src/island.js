@@ -1219,6 +1219,12 @@ function walkable(x, z) {
     )
   );
 }
+// The opaque sky draws first (renderOrder -100), after the r188 shadow pass.
+let shadowCalls = 0, shadowTris = 0;
+sky.onBeforeRender = () => {
+  shadowCalls = renderer.info.render.calls;
+  shadowTris = renderer.info.render.triangles;
+};
 let benchView = null,
   benchRun = null,
   benchSummary = null,
@@ -1391,6 +1397,8 @@ function beginBenchmark(k) {
     tris: 0,
     maxCalls: 0,
     maxTris: 0,
+    shadowCalls: 0,
+    shadowTris: 0,
     parameters: { ...cfg },
     side,
     pose: p,
@@ -1439,10 +1447,20 @@ function captureBenchmark(now) {
   r.frames.push(interval);
   r.sum += interval;
   r.min = Math.min(r.min, interval);
-  r.max = Math.max(r.max, interval);
+  if (interval > r.max) {
+    r.max = interval;
+    r.worstFrame = {
+      elapsedMs: r.sum,
+      updateMs: lastCpuUpdate,
+      submitMs: lastCpuSubmit,
+      outsideTickMs: interval - lastCpuUpdate - lastCpuSubmit,
+    };
+  }
   const { calls, triangles } = renderer.info.render;
   r.calls += calls;
   r.tris += triangles;
+  r.shadowCalls += shadowCalls;
+  r.shadowTris += shadowTris;
   r.maxCalls = Math.max(r.maxCalls, calls);
   r.maxTris = Math.max(r.maxTris, triangles);
   if (now - benchUIAt >= 500) {
@@ -1827,6 +1845,8 @@ function tick(now) {
     $("fps").textContent = ((count * 1000) / sum).toFixed(1);
     $("ms").textContent = (sum / count).toFixed(1) + " ms";
     $("calls").textContent = renderer.info.render.calls.toLocaleString();
+    $("passes").textContent =
+      (renderer.info.render.calls - shadowCalls) + " / " + shadowCalls;
     $("tris").textContent = renderer.info.render.triangles.toLocaleString();
     $("cpuUpdate").textContent = fmt(lastCpuUpdate, 2) + " ms";
     $("cpuSubmit").textContent = fmt(lastCpuSubmit, 2) + " ms";

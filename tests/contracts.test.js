@@ -57,6 +57,8 @@ test("negative cells, interval and sample accounting", () => {
       max: 20,
       min: 10,
       calls: 8,
+      shadowCalls: 4,
+      shadowTris: 100,
       tris: 400,
       maxCalls: 2,
       maxTris: 100,
@@ -72,4 +74,9 @@ test("negative cells, interval and sample accounting", () => {
     [r.fps, r.ms, r.low, r.cpuUpdateMs, r.gpuMs],
     [80, 12.5, 50, 2, 5],
   );
+  assert.deepEqual([r.mainCalls, r.shadowCalls, r.mainTris, r.shadowTris], [1, 1, 75, 25]);
+  assert.equal(r.overBudgetFrames, 1);
+  const frames = Array.from({ length: 100 }, (_, i) => i + 1);
+  const tails = summarize({ frames, sum: 5050 }, true);
+  assert.deepEqual([tails.p95Ms, tails.p99Ms, tails.low], [95, 99, 10]);
 });
