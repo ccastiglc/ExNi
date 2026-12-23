@@ -6,18 +6,39 @@ test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+    if (m.type() === "error") errors.push(m.text() + " " + m.location().url);
+    if (m.type() === "warning" && /WebGPU|WGSL|GPUDevice|ShaderModule|validation error/i.test(m.text()))
+      errors.push(m.text().slice(0, 500));
   });
-  await page.goto("/island.html");
+});
+async function openIsland(page, backend = "webgl") {
+  await page.goto("/island.html?backend=" + backend);
   await expect(page.locator("#view canvas")).toBeVisible();
   await expect(page.locator("#calls")).toHaveText(/^[1-9]/);
   await expect(page.locator("#tris")).toHaveText(/^[1-9]/);
+}
+test("WebGPU forced fallback", async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "gpu", { value: undefined }));
+  await openIsland(page, "webgpu");
+  await expect(page.locator("#backend")).toContainText("WebGL 2 fallback");
+});
+test("native WebGPU island", async ({page}) => {
+  await openIsland(page, "webgpu");
+  await expect(page.locator("#backend")).toHaveText(/^WebGPU /);
+  await page.locator("#bench-ocean").dispatchEvent("click");
+  await expect(page.locator("#benchStatus")).toContainText(/Warm/i);
+  await expect(page.locator("#calls")).not.toHaveText("0");
+  await page.locator("#view canvas").screenshot({path:"test-results/webgpu-ocean.png"});
+  await page.locator("#a").dispatchEvent("click");
+  await expect(page.locator("#a")).toHaveClass(/active/);
+  await page.locator("#view canvas").screenshot({path:"test-results/webgpu-a.png"});
 });
 test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
 test("live controls, protected A and persistent B", async ({ page }) => {
+  await openIsland(page);
   await expect(page.locator("#controls input")).toHaveCount(
     Object.values(defs).flat().length,
   );
@@ -36,6 +57,7 @@ test("live controls, protected A and persistent B", async ({ page }) => {
 
 test("fixed-view draw accounting and benchmark cancellation", async ({ page }) => {
   await page.setViewportSize({ width: 1357 + 340, height: 819 });
+  await openIsland(page);
   await expect(page.locator("#view canvas")).toHaveAttribute("width", "2035");
   for (const view of ["square", "temple", "ocean"]) {
     const counts = await page.evaluate((view) => new Promise((resolve) => {

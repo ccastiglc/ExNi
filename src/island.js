@@ -11,7 +11,7 @@ import {
 import { rand, clamp, smooth, height, splitIndices } from "./world.js";
 import { createRenderer } from "./webgl.js";
 import { createMaterials } from "./materials.js";
-import { createEnvironment } from "./environment.js";
+import { createEnvironment as webglEnvironment } from "./environment.js";
 import {
   BENCH_VERSION,
   BENCH_POSE_VERSION,
@@ -40,7 +40,25 @@ const rng = rand(2048);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xabcad5);
 scene.fog = new THREE.FogExp2(0xabcad5, cfg.fog);
-const { renderer, gl, hardware, timerExt } = createRenderer();
+const requested = new URLSearchParams(location.search).get("backend") === "webgpu" ? "webgpu" : "webgl";
+for (const id of ["webgl", "webgpu"]) {
+  $(id).onclick = () => location.search = "?backend=" + id;
+}
+let gpu;
+if (requested === "webgpu" && navigator.gpu) {
+  try {
+    gpu = await (await import("./webgpu.js")).initWebGPU();
+  } catch (error) {
+    console.warn("WebGPU initialization failed, using WebGL 2", error);
+  }
+}
+const { renderer, gl, hardware, timerExt } = gpu ?? createRenderer();
+const createEnvironment = gpu?.createEnvironment ?? webglEnvironment;
+hardware.requested = requested;
+hardware.backend = gpu ? "webgpu" : "webgl";
+$(hardware.backend).classList.add("active");
+$("backend").textContent = (gpu ? "WebGPU" : requested === "webgpu" ? "WebGL 2 fallback" : "WebGL 2") +
+  " · Switching reloads the island. Save presets first.";
 $("view").prepend(renderer.domElement);
 $("error").remove();
 $("gpuName").textContent =
@@ -1221,7 +1239,7 @@ function walkable(x, z) {
 }
 // The opaque sky draws first (renderOrder -100), after the r188 shadow pass.
 let shadowCalls = 0, shadowTris = 0;
-sky.onBeforeRender = () => {
+if (!gpu) sky.onBeforeRender = () => {
   shadowCalls = renderer.info.render.calls;
   shadowTris = renderer.info.render.triangles;
 };
@@ -1321,11 +1339,11 @@ function resultsTable() {
     const gpuMatch =
       r.hardware?.unmasked && /Iris.*Xe/i.test(r.hardware.renderer);
     const delta =
-      ["0.3", BENCH_VERSION].includes(r.version) && matched && gpuMatch
+      ["0.3", "0.4b", BENCH_VERSION].includes(r.version) && matched && gpuMatch && r.hardware.backend !== "webgpu"
         ? ((r.summary.fps / ref.summary.fps - 1) * 100).toFixed(1) + "%"
         : "—";
     for (const value of [
-      `${r.label} / ${r.side} / ${r.version}`,
+      `${r.label} / ${r.side} / ${r.version} ${r.hardware?.backend ?? "webgl"}`,
       fmt(r.summary.fps),
       fmt(r.summary.low),
       delta,
@@ -1456,7 +1474,8 @@ function captureBenchmark(now) {
       outsideTickMs: interval - lastCpuUpdate - lastCpuSubmit,
     };
   }
-  const { calls, triangles } = renderer.info.render;
+  const { drawCalls, calls: glCalls, triangles } = renderer.info.render;
+  const calls = drawCalls ?? glCalls;
   r.calls += calls;
   r.tris += triangles;
   r.shadowCalls += shadowCalls;
@@ -1472,6 +1491,7 @@ function captureBenchmark(now) {
   }
   if (r.sum >= SAMPLE_MS) {
     const summary = summarize(r, true);
+    if (gpu) summary.mainCalls = summary.shadowCalls = summary.mainTris = summary.shadowTris = null;
     const record = {
       version: BENCH_VERSION,
       poseVersion: BENCH_POSE_VERSION,
@@ -1658,7 +1678,7 @@ const forward = new THREE.Vector3(),
 reset();
 apply();
 function tick(now) {
-  requestAnimationFrame(tick);
+  if (!gpu) requestAnimationFrame(tick);
   const tickStart = performance.now();
   frameIndex++;
   if (cfg.gpuTiming || gpuPending.length) pollGpu();
@@ -1844,8 +1864,8 @@ function tick(now) {
   if (sum >= 500) {
     $("fps").textContent = ((count * 1000) / sum).toFixed(1);
     $("ms").textContent = (sum / count).toFixed(1) + " ms";
-    $("calls").textContent = renderer.info.render.calls.toLocaleString();
-    $("passes").textContent =
+    $("calls").textContent = (renderer.info.render.drawCalls ?? renderer.info.render.calls).toLocaleString();
+    $("passes").textContent = gpu ? "Unavailable" :
       (renderer.info.render.calls - shadowCalls) + " / " + shadowCalls;
     $("tris").textContent = renderer.info.render.triangles.toLocaleString();
     $("cpuUpdate").textContent = fmt(lastCpuUpdate, 2) + " ms";
@@ -1856,4 +1876,5 @@ function tick(now) {
     count = sum = 0;
   }
 }
-requestAnimationFrame(tick);
+if (gpu) renderer.setAnimationLoop(tick);
+else requestAnimationFrame(tick);

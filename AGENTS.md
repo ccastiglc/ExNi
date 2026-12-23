@@ -2,6 +2,10 @@
 
 Read docs/STATUS.md, docs/TASKS.md and the relevant decisions, technical design and roadmap in docs/ExNi_Project_Specification_v0.2.pdf before editing. Section 04 (pp. 16-20) applies in full. The 2026-12-22 lab brief governs this branch. Keep D001-D105 and amendments intact. Record conflicts and dated changes with decision, reason, scope, approval, evidence and commit. The browser experiment does not decide the production engine.
 
+## Usage
+
+Conserve credits and tokens at all times. Keep responses concise, read only relevant material, reuse prior results and avoid redundant actions. Run the smallest checks that establish correctness while preserving required verification.
+
 ## Ownership and safety
 
 - Claim a register ID, owner, dependencies, acceptance tests and exclusive file scope before work. Use isolated branches or worktrees. Coordinate shared files with the lead. Preserve other work. Treat main as protected. No automatic conflict resolution, destructive Git operations, credential changes or migrations without explicit authorization.

@@ -53,7 +53,8 @@ export function createMaterials(renderer) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeatX, repeatY);
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = Math.min(8, renderer.isWebGPURenderer
+      ? renderer.getMaxAnisotropy() : renderer.capabilities.getMaxAnisotropy());
     let bump = new THREE.CanvasTexture(can);
     bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
     bump.repeat.copy(t.repeat);

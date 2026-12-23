@@ -1,4 +1,29 @@
-﻿# ExNi v0.4b | 2026-12-22
+# ExNi v0.4c | 2026-12-22
+
+The user confirmed v0.4b functional parity. WebGL rollback point is cefd8a0. G01 is on migration/v04c-webgpu. Hardware and performance acceptance remain open.
+
+## Renderer selection
+
+Open /island.html for WebGL 2 or /island.html?backend=webgpu to request WebGPU. Switching reloads the page. Save presets first. Confirm the actual renderer in the sidebar. A missing API, unavailable device or initialization failure selects the existing WebGL 2 path. Runtime device loss requires a reload.
+
+src/webgpu.js loads on demand. TSL node materials call WGSL functions for the existing sky and water formulas. Both paths share settings, geometry, placement, textures, simulation, poses and history. New records include hardware.requested and hardware.backend. Older island records are WebGL. WebGPU reports total draws and triangles. Per-pass counts and GPU execution time are unavailable there. Shadow filtering and floating-point noise may differ.
+
+## G01 verification
+
+Full local Chromium 1248 passed WebGPU, forced fallback, A/B persistence and fixed-view WebGL accounting checks alongside two Node contracts and the dual-entry build. The standalone headless shell failed WebGPU device creation because the DirectX compiler was unavailable. Use full Chromium with default GPU settings. The native test fails if only fallback is available. Vite flags a large dynamically loaded Three.js WebGPU chunk.
+
+### Square diagnostic
+
+[Raw results](G01-square-chromium.json) from one headless Chromium 1248 session using the production build. WebGL first, WebGPU second. Both used Maximus B, 1357 x 819 CSS, 2035 x 1228 buffer and 5 s warmup plus 60 s capture. Verified identical settings, pose, user agent and viewport. WebGL reported Iris Xe and WebGPU reported Intel gen-12lp.
+
+| Backend | FPS | 1% low | p99 ms | Over 16.67 ms | Calls / triangles |
+|---|---|---|---|---|---|
+| WebGL 2 | 88.91 | 44.58 | 20.5 | 227 / 5335 | 358 / 386964 |
+| WebGPU | 140.43 | 61.77 | 15.1 | 21 / 8426 | 359 / 386965 |
+
+The WebGPU Square capture shows stronger haze on distant buildings. Geometry and framing appeared consistent. NPC and cloud motion were not synchronized. Review lighting and fog before declaring visual parity. One headless pair cannot establish sustained performance or predict Firefox. No GPU execution samples or RTX measurements.
+
+## Prior WebGL milestone
 
 B01-B03 ready for review on migration/v04b-webgl at 20095ae. Local main stays at 78117a1. To inspect or run the original independently use `git worktree add --detach ../exni-baseline 78117a1`. No merge, publication or acceptance tag. Local commits use Codex identity because Git had a placeholder name.
 
@@ -19,10 +44,10 @@ src/island.js owns scene assembly, interactive state, simulation, HUD and sampli
 - Baseline and migrated npm run build passed. Fresh local clone of 20095ae passed npm ci --offline --no-audit --no-fund and npm run build. Vite still flags the preflight WebGPU chunk (759.74 kB minified). It loads separately.
 - Direct node legacy/qa.cjs lacks legacy/baseline-v025.json. Unchanged QA passed in a temporary copy with the first archive under that name.
 - npm test passed two Node contracts and two Playwright tests against built files. Checked r188, presets, six recorded poses, statistics, cell boundaries, nonzero draws and triangles, control count, protected A, saved B after reload and square cancellation. Browser tests took 32.8 s combined including runner overhead. No benchmark inferred.
-- Playwright expected Chromium shell 1260. Used installed 1248 with SwiftShader enabled via PowerShell below. For the matching browser run `npx playwright install chromium` and omit the override.
+- For v0.4b, Playwright expected Chromium shell 1260. Used installed 1248 with SwiftShader enabled. For v0.4c use full Chromium. Run `npx playwright install chromium` and omit the override for a matching installation. Local override used for G01 follows.
 
 ```powershell
-$env:EXNI_CHROMIUM = (Get-ChildItem "$env:LOCALAPPDATA/ms-playwright/chromium_headless_shell-1248" -Recurse -Filter chrome-headless-shell.exe).FullName
+$env:EXNI_CHROMIUM = (Get-ChildItem "$env:LOCALAPPDATA/ms-playwright/chromium-1248" -Recurse -Filter chrome.exe).FullName
 npm.cmd test
 ```
 
@@ -64,6 +89,26 @@ The 01-10-40 export repeats the previous five runs. benchmarks/exni-benchmarks-2
 HUD and exports retain total counts. The first opaque sky draw (order -100) samples shadow counts before main rendering. Recheck this assumption if pass order changes. Future completed summaries split calls and triangles, report nearest-rank p95Ms and p99Ms, count intervals over 1000/60 ms and partition the worst interval into update, submission and time outside the measured tick. Outside time includes browser scheduling and previous frame bookkeeping. Submission can include driver waits. Neither measures isolated GPU execution.
 
 Node contracts (2), production build and Playwright (2) passed. New timing fields tested with synthetic intervals. No full hardware export with those fields yet. Prior summaries lack spike attribution. Repeat Square B first with GPU timing off, then optionally compare a diagnostic capture with supported timer queries. Keep raw exports separate.
+
+## B05a first hardware diagnostics
+
+benchmarks/exni-benchmarks-2026-12-23T02-35-47-732Z.json adds three enhanced B runs with exact preset, poses and viewport. Each captured 60 s. Main and shadow calls match the Chromium check.
+
+| View | FPS / 1% low | p95 / p99 ms | Intervals over 16.67 ms | Worst ms (update + submit + outside) |
+|---|---|---|---|---|
+| Square | 71.01 / 39.31 | 19 / 23 | 896 of 4261 (21.03%) | 39 (0 + 2 + 37) |
+| Temple | 76.74 / 44.09 | 18 / 21 | 575 of 4605 (12.49%) | 29 (1 + 6 + 22) |
+| Ocean | 124.79 / 72.67 | 11 / 13 | 1 of 7488 (0.013%) | 17 (0 + 3 + 14) |
+
+Square and Temple fall below the provisional 45 FPS low. Outside-tick time dominates each worst interval. GPU samples unavailable in this export. Test Square B at render scale 1.0 versus 1.5 with other settings fixed to assess resolution sensitivity. Keep this diagnostic separate from parity runs.
+
+## B05a reduced viewport diagnostic
+
+benchmarks/exni-benchmarks-2026-12-23T02-41-39-953Z.json adds Square B at scale 1.0. The CSS view also shrank to 491 x 425 from 1357 x 819. Main calls fell from 205 to 179. The run measured 170.40 FPS, 74.48 low, p99 12 ms and 3 of 10225 intervals over budget. Exclude from scale-only comparisons because framing and visible geometry changed. Repeat at 1357 x 819 CSS and buffer.
+
+## B05a matched Square B scale comparison
+
+benchmarks/exni-benchmarks-2026-12-23T02-47-04-334Z.json matches the 02-35-47 Square B run at 1357 x 819 CSS, fixed pose, browser and reported renderer. Only scale changed (1.5 to 1.0). Both recorded 358 calls and 386964 triangles. Average FPS rose from 71.01 to 113.39, 1% low from 39.31 to 62.61, p99 fell from 23 to 15 ms and over-budget intervals from 21.03% to 0.26% (18/6804). Worst interval fell from 39 to 20 ms. One pair supports scale 1.0 for smoothness on this setup. GPU execution time remains unknown. Keep Maximus unchanged.
 
 ## Open gate B04-B05
 

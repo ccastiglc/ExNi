@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+  <link rel="icon" href="data:," />
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
@@ -233,12 +234,16 @@
       </p>
     </div>
     <div id="error">
-      Initializing local WebGL 2…
+      Initializing renderer…
     </div>
   </div>
   <aside>
     <h1>ExNi</h1>
-    <div class="muted">ISLAND LAB / 0.4b · WebGL · DEVELOPMENT ONLY</div>
+    <div class="muted">ISLAND LAB / 0.4c · DEVELOPMENT ONLY</div>
+    <div class="row">
+      <button id="webgl">WebGL 2</button><button id="webgpu">WebGPU</button>
+    </div>
+    <p class="muted" id="backend" role="status">Switching reloads the island. Save presets first.</p>
     <h2>Renderer metrics</h2>
     <div class="stats">
       <div class="stat">FPS<strong id="fps">—</strong></div>
