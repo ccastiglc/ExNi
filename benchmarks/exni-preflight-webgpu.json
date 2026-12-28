@@ -1,0 +1,29 @@
+{
+  "test": "v04-renderer-preflight",
+  "revision": "188",
+  "requested": "webgpu",
+  "actual": "WebGPU",
+  "rendererInfo": null,
+  "adapterInfo": {
+    "vendor": null,
+    "architecture": null,
+    "device": null,
+    "description": null,
+    "timestampQuery": true,
+    "maxTextureSize": 16384
+  },
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0",
+  "instanceCount": 1600,
+  "scale": 1.5,
+  "viewport": {
+    "width": 2065,
+    "height": 1228
+  },
+  "durationSeconds": 10.009319999999999,
+  "frames": 1955,
+  "averageFps": 195.31796365787088,
+  "averageIntervalMs": 5.119856777493606,
+  "onePercentLowFps": 85.71183680466267,
+  "worstIntervalMs": 12.5,
+  "gpuExecutionMs": null
+}

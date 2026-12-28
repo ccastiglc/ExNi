@@ -1,0 +1,22 @@
+{
+  "test": "v04-renderer-preflight",
+  "revision": "188",
+  "requested": "webgl",
+  "actual": "WebGL 2",
+  "rendererInfo": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar",
+  "adapterInfo": null,
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0",
+  "instanceCount": 1600,
+  "scale": 1.5,
+  "viewport": {
+    "width": 2065,
+    "height": 1228
+  },
+  "durationSeconds": 10.000919999999999,
+  "frames": 2168,
+  "averageFps": 216.78005623482645,
+  "averageIntervalMs": 4.612970479704797,
+  "onePercentLowFps": 92.59259259259174,
+  "worstIntervalMs": 25,
+  "gpuExecutionMs": null
+}

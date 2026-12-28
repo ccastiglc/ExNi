@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "results": [
+    {
+      "version": "0.25",
+      "poseVersion": 1,
+      "threeVersion": "160",
+      "timestamp": "2026-12-19T02:22:10.989Z",
+      "view": "square",
+      "label": "Main square",
+      "side": "B",
+      "parameters": {
+        "speed": 12,
+        "sprint": 3,
+        "jump": 10,
+        "camera": 20,
+        "sensitivity": 0.0025,
+        "fov": 65,
+        "npc": 200,
+        "npcSpeed": 3,
+        "trees": 400,
+        "hour": 15,
+        "wave": 1.5,
+        "waveSpeed": 3,
+        "fog": 0.012,
+        "sunlight": 2.5,
+        "ambient": 0.85,
+        "foam": 0.85,
+        "waterGloss": 1,
+        "scale": 1.5,
+        "shadows": 1,
+        "shadowSize": 2048,
+        "distance": 300,
+        "exposure": 1.05,
+        "detail": 1,
+        "relief": 1,
+        "decor": 1,
+        "grass": 900,
+        "limbs": 1
+      },
+      "effectiveFov": 65,
+      "pose": {
+        "player": [
+          0,
+          19.353558434743576,
+          2
+        ],
+        "camera": [
+          0,
+          22.3516327005474,
+          12
+        ],
+        "target": [
+          0,
+          20.903558434743577,
+          2
+        ]
+      },
+      "viewport": {
+        "cssWidth": 1357,
+        "cssHeight": 819,
+        "bufferWidth": 2035,
+        "bufferHeight": 1228,
+        "dpr": 1.5
+      },
+      "summary": {
+        "frames": 4676,
+        "durationSeconds": 60,
+        "fps": 77.93333333333334,
+        "ms": 12.83147989734816,
+        "low": 38.43008994276369,
+        "peak": 32,
+        "fastestInterval": 2,
+        "slowestInstantFps": 31.25,
+        "fastestInstantFps": 500,
+        "calls": 37,
+        "tris": 430870,
+        "maxCalls": 37,
+        "maxTris": 430870
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0",
+      "warmupSeconds": 5
+    },
+    {
+      "version": "0.25",
+      "poseVersion": 1,
+      "threeVersion": "160",
+      "timestamp": "2026-12-19T02:23:30.640Z",
+      "view": "temple",
+      "label": "Temple → village",
+      "side": "B",
+      "parameters": {
+        "speed": 12,
+        "sprint": 3,
+        "jump": 10,
+        "camera": 20,
+        "sensitivity": 0.0025,
+        "fov": 65,
+        "npc": 200,
+        "npcSpeed": 3,
+        "trees": 400,
+        "hour": 15,
+        "wave": 1.5,
+        "waveSpeed": 3,
+        "fog": 0.012,
+        "sunlight": 2.5,
+        "ambient": 0.85,
+        "foam": 0.85,
+        "waterGloss": 1,
+        "scale": 1.5,
+        "shadows": 1,
+        "shadowSize": 2048,
+        "distance": 300,
+        "exposure": 1.05,
+        "detail": 1,
+        "relief": 1,
+        "decor": 1,
+        "grass": 900,
+        "limbs": 1
+      },
+      "effectiveFov": 65,
+      "pose": {
+        "player": [
+          -85,
+          42.01250488533671,
+          -61
+        ],
+        "camera": [
+          -94,
+          47.77068503646855,
+          -66
+        ],
+        "target": [
+          0,
+          21.353558434743576,
+          2
+        ]
+      },
+      "viewport": {
+        "cssWidth": 1357,
+        "cssHeight": 819,
+        "bufferWidth": 2035,
+        "bufferHeight": 1228,
+        "dpr": 1.5
+      },
+      "summary": {
+        "frames": 5999,
+        "durationSeconds": 60.006,
+        "fps": 99.97333599973337,
+        "ms": 10.002667111185197,
+        "low": 51.45797598627787,
+        "peak": 28,
+        "fastestInterval": 2,
+        "slowestInstantFps": 35.714285714285715,
+        "fastestInstantFps": 500,
+        "calls": 38,
+        "tris": 430954,
+        "maxCalls": 38,
+        "maxTris": 430954
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0",
+      "warmupSeconds": 5
+    },
+    {
+      "version": "0.25",
+      "poseVersion": 1,
+      "threeVersion": "160",
+      "timestamp": "2026-12-19T02:24:38.852Z",
+      "view": "ocean",
+      "label": "Ocean view",
+      "side": "B",
+      "parameters": {
+        "speed": 12,
+        "sprint": 3,
+        "jump": 10,
+        "camera": 20,
+        "sensitivity": 0.0025,
+        "fov": 65,
+        "npc": 200,
+        "npcSpeed": 3,
+        "trees": 400,
+        "hour": 15,
+        "wave": 1.5,
+        "waveSpeed": 3,
+        "fog": 0.012,
+        "sunlight": 2.5,
+        "ambient": 0.85,
+        "foam": 0.85,
+        "waterGloss": 1,
+        "scale": 1.5,
+        "shadows": 1,
+        "shadowSize": 2048,
+        "distance": 300,
+        "exposure": 1.05,
+        "detail": 1,
+        "relief": 1,
+        "decor": 1,
+        "grass": 900,
+        "limbs": 1
+      },
+      "effectiveFov": 65,
+      "pose": {
+        "player": [
+          0,
+          -1.3048445613588442,
+          200
+        ],
+        "camera": [
+          0,
+          5.26275907698815,
+          191
+        ],
+        "target": [
+          0,
+          2,
+          260
+        ]
+      },
+      "viewport": {
+        "cssWidth": 1357,
+        "cssHeight": 819,
+        "bufferWidth": 2035,
+        "bufferHeight": 1228,
+        "dpr": 1.5
+      },
+      "summary": {
+        "frames": 6044,
+        "durationSeconds": 60.002,
+        "fps": 100.72997566747775,
+        "ms": 9.927531436135009,
+        "low": 47.177107501933484,
+        "peak": 30,
+        "fastestInterval": 3,
+        "slowestInstantFps": 33.333333333333336,
+        "fastestInstantFps": 333.3333333333333,
+        "calls": 21,
+        "tris": 414628,
+        "maxCalls": 21,
+        "maxTris": 414628
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0",
+      "warmupSeconds": 5
+    }
+  ]
+}
