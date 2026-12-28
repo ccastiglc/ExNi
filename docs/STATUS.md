@@ -1,5 +1,9 @@
 # ExNi v0.5c | 2026-12-22
 
+## Long-term visual target
+
+2026-12-22 — User clarification of D078–D080 and D088. ExNi should ultimately rival AAA games in visual quality. Evaluate complete scenes in motion, including art direction, lighting, materials, terrain, vegetation, characters, animation, water and distant detail. Current island assets are provisional. Track visual quality alongside sustained 60 FPS and frame pacing on the reference hardware. Record the hardware and quality settings for each comparison. This clarification sets the destination and leaves existing milestone gates and renderer decisions intact.
+
 P03 branch assets/v05c-scenery starts from 3e59fe5. User approved v0.5b appearance. New settings are off by default. See [scenery controls and source credits](TERRAIN.md). Tree, grass and shrub models are procedural. The rock material is photographic. No new dependencies or collision changes.
 
 The mixed grove uses one instanced draw per visible species per cell per pass. Near / distant triangles per instance are 668 / 28 for pine and olive, 568 / 88 for cypress, 228 / 20 for shrubs and 37 / 8 per tuft. The existing shadow and LOD switches govern the new meshes. The optional coastline adds 308 decorative rocks. Inspect species silhouettes, cover density, shoreline gaps and LOD transitions during movement.
